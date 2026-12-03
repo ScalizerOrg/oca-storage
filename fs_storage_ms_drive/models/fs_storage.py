@@ -30,7 +30,7 @@ class FSStorage(models.Model):
                     partial(
                         self.update_refresh_token_on_user,
                         client=client,
-                        db_name=self._cr.dbname,
+                        db_name=self.env.cr.dbname,
                         user_id=self.env.user.id,
                     ),
                 )

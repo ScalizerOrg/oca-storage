@@ -66,13 +66,10 @@ class StorageFile(models.Model):
     )
     file_type = fields.Selection([])
 
-    _sql_constraints = [
-        (
-            "path_uniq",
-            "unique(relative_path, backend_id)",
-            "The private path must be uniq per backend",
-        )
-    ]
+    _path_uniq = models.Constraint(
+        "unique(relative_path, backend_id)",
+        "The private path must be uniq per backend",
+    )
 
     def write(self, vals):
         if "data" in vals:
@@ -138,7 +135,7 @@ class StorageFile(models.Model):
 
     def _compute_data(self):
         for rec in self:
-            if self._context.get("bin_size"):
+            if self.env.context.get("bin_size"):
                 rec.data = rec.file_size
             elif rec.relative_path:
                 rec.data = rec.backend_id.sudo().get(rec.relative_path, binary=False)
@@ -190,7 +187,7 @@ class StorageFile(models.Model):
             rec.mimetype = mime
 
     def unlink(self):
-        if self._context.get("cleanning_storage_file"):
+        if self.env.context.get("cleanning_storage_file"):
             super().unlink()
         else:
             self.write({"to_delete": True, "active": False})
@@ -201,12 +198,12 @@ class StorageFile(models.Model):
         # we must be sure that all the changes are into the DB since
         # we by pass the ORM
         self.flush_model(["to_delete"])
-        self._cr.execute(
+        self.env.cr.execute(
             SQL("""SELECT id
             FROM storage_file
             WHERE to_delete=True FOR UPDATE""")
         )
-        ids = [x[0] for x in self._cr.fetchall()]
+        ids = [x[0] for x in self.env.cr.fetchall()]
         recordset = self.browse(ids[:batch_size])
         for st_file in recordset:
             st_file.backend_id.sudo().delete(st_file.relative_path)
@@ -214,7 +211,7 @@ class StorageFile(models.Model):
             # commit is required since the backend could be an external system
             # therefore, if the record is deleted on the external system
             # we must be sure that the record is also deleted into Odoo
-            st_file._cr.commit()
+            st_file.env.cr.commit()
         done = len(recordset)
         self.env["ir.cron"]._notify_progress(
             done=done, remaining=0 if done <= batch_size else len(ids) - done
