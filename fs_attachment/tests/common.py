@@ -6,6 +6,7 @@ import tempfile
 
 from odoo.fields import Command
 from odoo.tests.common import TransactionCase
+from odoo.tools import mute_logger
 
 
 class TestFSAttachmentCommon(TransactionCase):
@@ -59,6 +60,14 @@ class TestFSAttachmentCommon(TransactionCase):
         @cls.addClassCleanup
         def cleanup_tempdir():
             shutil.rmtree(temp_dir)
+
+    @classmethod
+    def _gc_filestore(cls):
+        # the tests may already have removed a file that the core filestore
+        # checklist still lists: core then logs a traceback (at INFO), which
+        # odoo.sh reads as a failed test
+        with mute_logger("odoo.addons.base.models.ir_attachment"):
+            super()._gc_filestore()
 
     def setUp(self):
         super().setUp()
