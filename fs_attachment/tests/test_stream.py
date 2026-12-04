@@ -8,6 +8,8 @@ import tempfile
 
 from PIL import Image
 
+from odoo.tests.common import HttpCase
+
 from odoo.addons.base.tests.common import HttpCaseWithUserDemo
 
 
@@ -240,3 +242,21 @@ class TestStream(HttpCaseWithUserDemo):
             },
             assert_content=self.image,
         )
+
+
+class TestStreamUrl(HttpCase):
+    def test_url_attachment_image_with_size(self):
+        """A resized URL attachment is redirected as is, like in Odoo core."""
+        attachment = self.env["ir.attachment"].create(
+            {
+                "name": "remote.png",
+                "type": "url",
+                "url": "https://example.com/image.png",
+            }
+        )
+        self.authenticate("admin", "admin")
+        res = self.url_open(
+            f"/web/image/{attachment.id}?width=64&height=64", allow_redirects=False
+        )
+        self.assertIn(res.status_code, (301, 302, 303, 307, 308))
+        self.assertTrue(res.headers["Location"].endswith(attachment.url))

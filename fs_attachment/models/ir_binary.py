@@ -130,6 +130,8 @@ class IrBinary(models.AbstractModel):
             crop=False,
             quality=quality,
         )
+        if stream.type == "url":
+            return stream  # like in core: resizing an external URL is not supported
         modified = werkzeug.http.is_resource_modified(
             request.httprequest.environ,
             etag=stream.etag,
