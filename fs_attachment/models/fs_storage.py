@@ -108,7 +108,8 @@ class FsStorage(models.Model):
             if not vals.get("use_as_default_for_attachments"):
                 vals["force_db_for_default_attachment_rules"] = None
         res = super().create(vals_list)
-        res._create_write_check_constraints(vals)
+        for rec, vals in zip(res, vals_list, strict=True):
+            rec._create_write_check_constraints(vals)
         return res
 
     def write(self, vals):
